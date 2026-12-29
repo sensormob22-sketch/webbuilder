@@ -1,0 +1,40 @@
+name: Publish WebBuilder 1.0.9
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: webbuilder-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release and extract
+        run: |
+          echo 'b667c4bd716e23912518e25ef3e01c2b25a0eb17bac622b63ef520e8ff36d76f  SENSOREXLAB_WebBuilder_1.0.9_Hosting.zip' | sha256sum -c -
+          mkdir -p _site
+          unzip -q SENSOREXLAB_WebBuilder_1.0.9_Hosting.zip -d _site
+          test -f _site/index.html
+          test -f _site/app/editor.js
+          test -f _site/libs/grapes.min.js
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy WebBuilder
+        id: deployment
+        uses: actions/deploy-pages@v4
